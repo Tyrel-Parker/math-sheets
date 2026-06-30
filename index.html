@@ -571,6 +571,58 @@
     document.body.classList.remove(cls);
   }
 
+  const SETTINGS_KEY = 'math-sheets-settings';
+
+  const FIELDS = [
+    { id: 'op-add',     type: 'checkbox' },
+    { id: 'add-min',    type: 'number'   },
+    { id: 'add-max',    type: 'number'   },
+    { id: 'op-sub',     type: 'checkbox' },
+    { id: 'sub-min',    type: 'number'   },
+    { id: 'sub-max',    type: 'number'   },
+    { id: 'op-mul',     type: 'checkbox' },
+    { id: 'mul-min',    type: 'number'   },
+    { id: 'mul-max',    type: 'number'   },
+    { id: 'op-div',     type: 'checkbox' },
+    { id: 'div-min',    type: 'number'   },
+    { id: 'div-max',    type: 'number'   },
+    { id: 'prob-count', type: 'number'   },
+    { id: 'page-count', type: 'number'   },
+    { id: 'student-name', type: 'text'   },
+  ];
+
+  function saveSettings() {
+    const data = {};
+    FIELDS.forEach(({ id, type }) => {
+      const el = $(id);
+      data[id] = type === 'checkbox' ? el.checked : el.value;
+    });
+    data['fmt'] = document.querySelector('input[name="fmt"]:checked').value;
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(data));
+  }
+
+  function loadSettings() {
+    let data;
+    try { data = JSON.parse(localStorage.getItem(SETTINGS_KEY)); } catch {}
+    if (!data) return;
+    FIELDS.forEach(({ id, type }) => {
+      if (!(id in data)) return;
+      const el = $(id);
+      if (type === 'checkbox') el.checked = data[id];
+      else el.value = data[id];
+    });
+    if (data['fmt']) {
+      const radio = document.querySelector(`input[name="fmt"][value="${data['fmt']}"]`);
+      if (radio) radio.checked = true;
+    }
+  }
+
+  // Save on any control change
+  $('controls').addEventListener('change', saveSettings);
+  $('controls').addEventListener('input',  saveSettings);
+
+  loadSettings();
+
   $('btn-generate').addEventListener('click', generate);
   $('btn-print-sheets').addEventListener('click', () => printOnly('print-worksheets'));
   $('btn-print-keys').addEventListener('click',   () => printOnly('print-keys'));
