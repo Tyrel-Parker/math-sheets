@@ -134,12 +134,19 @@
   }
   #btn-generate:hover { background: #3a6bb5; }
 
-  #btn-print {
+  #btn-print-sheets {
     background: #2a9d5c;
     color: #fff;
     display: none;
   }
-  #btn-print:hover { background: #228a4f; }
+  #btn-print-sheets:hover { background: #228a4f; }
+
+  #btn-print-keys {
+    background: #b07d00;
+    color: #fff;
+    display: none;
+  }
+  #btn-print-keys:hover { background: #8f6400; }
 
   #sheet-area {
     padding: 24px;
@@ -289,7 +296,6 @@
     body { background: #fff; }
     #controls { display: none !important; }
     #sheet-area { padding: 0; max-width: none; }
-    #btn-print { display: none !important; }
 
     .sheet {
       border: none;
@@ -304,6 +310,9 @@
       page-break-after: auto;
       break-after: auto;
     }
+
+    body.print-worksheets .sheet.answer-key { display: none !important; }
+    body.print-keys .sheet.worksheet { display: none !important; }
   }
 </style>
 </head>
@@ -361,10 +370,15 @@
     </div>
   </div>
 
-  <!-- Problem count -->
+  <!-- Problem count + pages -->
   <div class="ctrl-group">
-    <label>Problems per sheet</label>
+    <label>Problems per page</label>
     <input type="number" id="prob-count" class="num-input" value="20" min="4" max="60">
+  </div>
+
+  <div class="ctrl-group">
+    <label>Pages to generate</label>
+    <input type="number" id="page-count" class="num-input" value="1" min="1" max="20">
   </div>
 
   <!-- Name -->
@@ -376,7 +390,8 @@
   <!-- Buttons -->
   <div class="ctrl-group" style="flex-direction:row;gap:10px;align-self:flex-end;">
     <button class="btn" id="btn-generate">Generate</button>
-    <button class="btn" id="btn-print">Print</button>
+    <button class="btn" id="btn-print-sheets">Print Worksheets</button>
+    <button class="btn" id="btn-print-keys">Print Answer Key</button>
   </div>
 
 </div>
@@ -453,9 +468,9 @@
     return div;
   }
 
-  function buildSheet(problems, fmt, name, isKey) {
+  function buildSheet(problems, fmt, name, isKey, pageNum, totalPages) {
     const sheet = document.createElement('div');
-    sheet.className = 'sheet';
+    sheet.className = `sheet ${isKey ? 'answer-key' : 'worksheet'}`;
 
     // Header
     const header = document.createElement('div');
@@ -463,19 +478,11 @@
 
     const titleEl = document.createElement('div');
     titleEl.className = 'sheet-title';
-    titleEl.textContent = isKey ? 'Answer Key' : 'Math Practice';
+    const pageLabel = totalPages > 1 ? ` — Page ${pageNum}` : '';
+    titleEl.textContent = (isKey ? 'Answer Key' : 'Math Practice') + pageLabel;
 
     const metaEl = document.createElement('div');
     metaEl.className = 'sheet-meta';
-
-    const nameEl = document.createElement('div');
-    nameEl.className = 'name-line';
-    const nameVal = name || '';
-    nameEl.innerHTML = `Name: <span class="name-val">${nameVal}</span>`;
-
-    const dateEl = document.createElement('div');
-    dateEl.className = 'name-line';
-    dateEl.innerHTML = `Date: <span class="name-val"></span>`;
 
     if (isKey) {
       const keyLabel = document.createElement('span');
@@ -483,6 +490,15 @@
       keyLabel.textContent = 'Answer Key';
       metaEl.appendChild(keyLabel);
     } else {
+      const nameVal = name || '';
+      const nameEl = document.createElement('div');
+      nameEl.className = 'name-line';
+      nameEl.innerHTML = `Name: <span class="name-val">${nameVal}</span>`;
+
+      const dateEl = document.createElement('div');
+      dateEl.className = 'name-line';
+      dateEl.innerHTML = `Date: <span class="name-val"></span>`;
+
       metaEl.appendChild(nameEl);
       metaEl.appendChild(dateEl);
     }
@@ -528,22 +544,36 @@
       return;
     }
 
-    const count = Math.max(4, Math.min(60, parseInt($('prob-count').value) || 20));
-    const fmt = document.querySelector('input[name="fmt"]:checked').value;
+    const perPage = Math.max(4, Math.min(60, parseInt($('prob-count').value) || 20));
+    const pages   = Math.max(1, Math.min(20, parseInt($('page-count').value) || 1));
+    const fmt  = document.querySelector('input[name="fmt"]:checked').value;
     const name = $('student-name').value.trim();
 
-    const problems = buildProblems(count, ops);
+    // Generate independent problem sets per page
+    const pageSets = Array.from({ length: pages }, () => buildProblems(perPage, ops));
 
     const area = $('sheet-area');
     area.innerHTML = '';
-    area.appendChild(buildSheet(problems, fmt, name, false));
-    area.appendChild(buildSheet(problems, fmt, name, true));
 
-    $('btn-print').style.display = 'inline-block';
+    // All worksheets first, then all answer keys
+    pageSets.forEach((problems, i) =>
+      area.appendChild(buildSheet(problems, fmt, name, false, i + 1, pages)));
+    pageSets.forEach((problems, i) =>
+      area.appendChild(buildSheet(problems, fmt, name, true,  i + 1, pages)));
+
+    $('btn-print-sheets').style.display = 'inline-block';
+    $('btn-print-keys').style.display   = 'inline-block';
+  }
+
+  function printOnly(cls) {
+    document.body.classList.add(cls);
+    window.print();
+    document.body.classList.remove(cls);
   }
 
   $('btn-generate').addEventListener('click', generate);
-  $('btn-print').addEventListener('click', () => window.print());
+  $('btn-print-sheets').addEventListener('click', () => printOnly('print-worksheets'));
+  $('btn-print-keys').addEventListener('click',   () => printOnly('print-keys'));
 </script>
 </body>
 </html>
