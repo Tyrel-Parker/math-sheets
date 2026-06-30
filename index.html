@@ -567,8 +567,8 @@
 
   function printOnly(cls) {
     document.body.classList.add(cls);
+    window.addEventListener('afterprint', () => document.body.classList.remove(cls), { once: true });
     window.print();
-    document.body.classList.remove(cls);
   }
 
   const SETTINGS_KEY = 'math-sheets-settings';
