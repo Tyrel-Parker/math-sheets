@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Math Sheets</title>
+<style>
+  /* ── Screen styles ── */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: sans-serif;
+    background: #f0f2f5;
+    color: #222;
+  }
+
+  #controls {
+    background: #fff;
+    border-bottom: 2px solid #ddd;
+    padding: 16px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    align-items: flex-end;
+  }
+
+  .ctrl-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .ctrl-group label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: #666;
+  }
+
+  .operator-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+    border-bottom: 1px solid #eee;
+  }
+  .operator-row:last-child { border-bottom: none; }
+
+  .operator-row input[type=checkbox] {
+    width: 16px; height: 16px; cursor: pointer;
+  }
+
+  .op-label {
+    font-size: 20px;
+    font-weight: bold;
+    width: 24px;
+    text-align: center;
+  }
+
+  .range-inputs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: #555;
+  }
+
+  .range-inputs input[type=number] {
+    width: 56px;
+    padding: 4px 6px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 13px;
+    text-align: center;
+  }
+
+  .seg-control {
+    display: flex;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .seg-control label {
+    padding: 6px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    background: #fff;
+    color: #444;
+    user-select: none;
+    border-right: 1px solid #ccc;
+  }
+  .seg-control label:last-child { border-right: none; }
+  .seg-control input { display: none; }
+  .seg-control input:checked + span {
+    background: #4a7fcb;
+    color: #fff;
+  }
+  .seg-control label:has(input:checked) {
+    background: #4a7fcb;
+    color: #fff;
+  }
+
+  .num-input {
+    width: 70px;
+    padding: 6px 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 14px;
+    text-align: center;
+  }
+
+  .name-input {
+    padding: 6px 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 14px;
+    width: 180px;
+  }
+
+  .btn {
+    padding: 8px 20px;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  #btn-generate {
+    background: #4a7fcb;
+    color: #fff;
+  }
+  #btn-generate:hover { background: #3a6bb5; }
+
+  #btn-print {
+    background: #2a9d5c;
+    color: #fff;
+    display: none;
+  }
+  #btn-print:hover { background: #228a4f; }
+
+  #sheet-area {
+    padding: 24px;
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  /* ── Sheet styles (screen preview) ── */
+  .sheet {
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    padding: 32px 40px;
+    margin-bottom: 24px;
+    page-break-after: always;
+  }
+
+  .sheet-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    border-bottom: 2px solid #222;
+    padding-bottom: 8px;
+    margin-bottom: 24px;
+  }
+
+  .sheet-title {
+    font-size: 18px;
+    font-weight: bold;
+    letter-spacing: .03em;
+  }
+
+  .sheet-meta {
+    font-size: 13px;
+    color: #555;
+    display: flex;
+    gap: 24px;
+  }
+
+  .name-line {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    font-size: 14px;
+  }
+
+  .name-line .name-val {
+    border-bottom: 1px solid #555;
+    min-width: 160px;
+    padding-bottom: 2px;
+  }
+
+  /* Problem grids */
+  .problems-grid {
+    display: grid;
+    gap: 20px 28px;
+  }
+
+  /* Horizontal layout */
+  .problems-grid.horizontal {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
+
+  .problem-h {
+    font-size: 22px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+
+  .problem-h .answer-line {
+    border-bottom: 2px solid #222;
+    min-width: 48px;
+    display: inline-block;
+  }
+
+  /* Vertical layout */
+  .problems-grid.vertical {
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  }
+
+  .problem-v {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-end;
+    font-size: 24px;
+    line-height: 1.5;
+    position: relative;
+    padding-left: 28px;
+    min-width: 90px;
+  }
+
+  .problem-v .top-num {
+    align-self: flex-end;
+  }
+
+  .problem-v .bottom-row {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .problem-v .op-sym {
+    position: absolute;
+    left: 0;
+    font-size: 22px;
+    line-height: 1.5;
+  }
+
+  .problem-v .divider {
+    border-top: 2px solid #222;
+    width: 100%;
+    margin: 2px 0 8px;
+  }
+
+  /* Answer key label */
+  .answer-key-label {
+    background: #fffbe6;
+    border: 1px solid #f0c040;
+    border-radius: 4px;
+    padding: 3px 12px;
+    font-size: 12px;
+    font-weight: bold;
+    color: #b07d00;
+    letter-spacing: .05em;
+    text-transform: uppercase;
+  }
+
+  /* Answer display in answer key */
+  .problem-h .answer-val {
+    font-weight: bold;
+    color: #b00;
+    min-width: 48px;
+  }
+
+  .problem-v .answer-val {
+    color: #b00;
+    font-weight: bold;
+    font-size: 22px;
+    align-self: flex-end;
+  }
+
+  /* ── Print styles ── */
+  @media print {
+    body { background: #fff; }
+    #controls { display: none !important; }
+    #sheet-area { padding: 0; max-width: none; }
+    #btn-print { display: none !important; }
+
+    .sheet {
+      border: none;
+      border-radius: 0;
+      padding: 0.5in 0.6in;
+      margin: 0;
+      page-break-after: always;
+      break-after: page;
+    }
+
+    .sheet:last-child {
+      page-break-after: auto;
+      break-after: auto;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div id="controls">
+
+  <!-- Operators -->
+  <div class="ctrl-group">
+    <label>Operators &amp; Number Ranges</label>
+    <div class="operator-row">
+      <input type="checkbox" id="op-add" checked>
+      <span class="op-label">+</span>
+      <div class="range-inputs">
+        <input type="number" id="add-min" value="1" min="0" max="999">
+        <span>to</span>
+        <input type="number" id="add-max" value="12" min="0" max="999">
+      </div>
+    </div>
+    <div class="operator-row">
+      <input type="checkbox" id="op-sub" checked>
+      <span class="op-label">−</span>
+      <div class="range-inputs">
+        <input type="number" id="sub-min" value="1" min="0" max="999">
+        <span>to</span>
+        <input type="number" id="sub-max" value="12" min="0" max="999">
+      </div>
+    </div>
+    <div class="operator-row">
+      <input type="checkbox" id="op-mul">
+      <span class="op-label">×</span>
+      <div class="range-inputs">
+        <input type="number" id="mul-min" value="1" min="0" max="99">
+        <span>to</span>
+        <input type="number" id="mul-max" value="12" min="0" max="99">
+      </div>
+    </div>
+    <div class="operator-row">
+      <input type="checkbox" id="op-div">
+      <span class="op-label">÷</span>
+      <div class="range-inputs">
+        <input type="number" id="div-min" value="1" min="1" max="99">
+        <span>to</span>
+        <input type="number" id="div-max" value="12" min="1" max="99">
+      </div>
+    </div>
+  </div>
+
+  <!-- Format -->
+  <div class="ctrl-group">
+    <label>Format</label>
+    <div class="seg-control">
+      <label><input type="radio" name="fmt" value="horizontal" checked><span>3 + 4 = ___</span></label>
+      <label><input type="radio" name="fmt" value="vertical"><span>Stacked</span></label>
+    </div>
+  </div>
+
+  <!-- Problem count -->
+  <div class="ctrl-group">
+    <label>Problems per sheet</label>
+    <input type="number" id="prob-count" class="num-input" value="20" min="4" max="60">
+  </div>
+
+  <!-- Name -->
+  <div class="ctrl-group">
+    <label>Name on sheet (optional)</label>
+    <input type="text" id="student-name" class="name-input" placeholder="e.g. Emma">
+  </div>
+
+  <!-- Buttons -->
+  <div class="ctrl-group" style="flex-direction:row;gap:10px;align-self:flex-end;">
+    <button class="btn" id="btn-generate">Generate</button>
+    <button class="btn" id="btn-print">Print</button>
+  </div>
+
+</div>
+
+<div id="sheet-area"></div>
+
+<script>
+  const $ = id => document.getElementById(id);
+
+  function randInt(lo, hi) {
+    return Math.floor(Math.random() * (hi - lo + 1)) + lo;
+  }
+
+  function generateProblem(op, min, max) {
+    let a, b, answer, sym;
+    if (op === 'add') {
+      a = randInt(min, max); b = randInt(min, max);
+      answer = a + b; sym = '+';
+    } else if (op === 'sub') {
+      a = randInt(min, max); b = randInt(min, max);
+      // ensure non-negative result
+      if (b > a) [a, b] = [b, a];
+      answer = a - b; sym = '−';
+    } else if (op === 'mul') {
+      a = randInt(min, max); b = randInt(min, max);
+      answer = a * b; sym = '×';
+    } else {
+      // division: pick divisor and quotient, derive dividend
+      const divisor = randInt(min, max);
+      const quotient = randInt(min, max);
+      a = divisor * quotient;
+      b = divisor;
+      answer = quotient; sym = '÷';
+    }
+    return { a, b, answer, sym };
+  }
+
+  function buildProblems(count, ops) {
+    const problems = [];
+    for (let i = 0; i < count; i++) {
+      const op = ops[i % ops.length]; // round-robin between chosen ops
+      problems.push(generateProblem(op.key, op.min, op.max));
+    }
+    // shuffle
+    for (let i = problems.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [problems[i], problems[j]] = [problems[j], problems[i]];
+    }
+    return problems;
+  }
+
+  function renderHorizontal(problem, isKey) {
+    const div = document.createElement('div');
+    div.className = 'problem-h';
+    const ans = isKey
+      ? `<span class="answer-val">${problem.answer}</span>`
+      : `<span class="answer-line"></span>`;
+    div.innerHTML = `${problem.a} ${problem.sym} ${problem.b} &nbsp;=&nbsp; ${ans}`;
+    return div;
+  }
+
+  function renderVertical(problem, isKey) {
+    const div = document.createElement('div');
+    div.className = 'problem-v';
+    const ansHtml = isKey
+      ? `<div class="answer-val">${problem.answer}</div>`
+      : '';
+    div.innerHTML = `
+      <div class="top-num">${problem.a}</div>
+      <div class="bottom-row"><span class="op-sym">${problem.sym}</span>${problem.b}</div>
+      <div class="divider"></div>
+      ${ansHtml}
+    `;
+    return div;
+  }
+
+  function buildSheet(problems, fmt, name, isKey) {
+    const sheet = document.createElement('div');
+    sheet.className = 'sheet';
+
+    // Header
+    const header = document.createElement('div');
+    header.className = 'sheet-header';
+
+    const titleEl = document.createElement('div');
+    titleEl.className = 'sheet-title';
+    titleEl.textContent = isKey ? 'Answer Key' : 'Math Practice';
+
+    const metaEl = document.createElement('div');
+    metaEl.className = 'sheet-meta';
+
+    const nameEl = document.createElement('div');
+    nameEl.className = 'name-line';
+    const nameVal = name || '';
+    nameEl.innerHTML = `Name: <span class="name-val">${nameVal}</span>`;
+
+    const dateEl = document.createElement('div');
+    dateEl.className = 'name-line';
+    dateEl.innerHTML = `Date: <span class="name-val"></span>`;
+
+    if (isKey) {
+      const keyLabel = document.createElement('span');
+      keyLabel.className = 'answer-key-label';
+      keyLabel.textContent = 'Answer Key';
+      metaEl.appendChild(keyLabel);
+    } else {
+      metaEl.appendChild(nameEl);
+      metaEl.appendChild(dateEl);
+    }
+
+    header.appendChild(titleEl);
+    header.appendChild(metaEl);
+    sheet.appendChild(header);
+
+    // Problems grid
+    const grid = document.createElement('div');
+    grid.className = `problems-grid ${fmt}`;
+
+    problems.forEach(p => {
+      grid.appendChild(fmt === 'horizontal'
+        ? renderHorizontal(p, isKey)
+        : renderVertical(p, isKey));
+    });
+
+    sheet.appendChild(grid);
+    return sheet;
+  }
+
+  function generate() {
+    const ops = [];
+    const opDefs = [
+      { key: 'add', minId: 'add-min', maxId: 'add-max', checkId: 'op-add' },
+      { key: 'sub', minId: 'sub-min', maxId: 'sub-max', checkId: 'op-sub' },
+      { key: 'mul', minId: 'mul-min', maxId: 'mul-max', checkId: 'op-mul' },
+      { key: 'div', minId: 'div-min', maxId: 'div-max', checkId: 'op-div' },
+    ];
+    for (const def of opDefs) {
+      if ($(def.checkId).checked) {
+        ops.push({
+          key: def.key,
+          min: parseInt($(def.minId).value) || 1,
+          max: parseInt($(def.maxId).value) || 12,
+        });
+      }
+    }
+
+    if (ops.length === 0) {
+      alert('Please select at least one operator.');
+      return;
+    }
+
+    const count = Math.max(4, Math.min(60, parseInt($('prob-count').value) || 20));
+    const fmt = document.querySelector('input[name="fmt"]:checked').value;
+    const name = $('student-name').value.trim();
+
+    const problems = buildProblems(count, ops);
+
+    const area = $('sheet-area');
+    area.innerHTML = '';
+    area.appendChild(buildSheet(problems, fmt, name, false));
+    area.appendChild(buildSheet(problems, fmt, name, true));
+
+    $('btn-print').style.display = 'inline-block';
+  }
+
+  $('btn-generate').addEventListener('click', generate);
+  $('btn-print').addEventListener('click', () => window.print());
+</script>
+</body>
+</html>
