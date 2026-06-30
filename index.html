@@ -291,11 +291,14 @@
     align-self: flex-end;
   }
 
+  #print-only { display: none; }
+
   /* ── Print styles ── */
   @media print {
     body { background: #fff; }
     #controls { display: none !important; }
-    #sheet-area { padding: 0; max-width: none; }
+    #sheet-area { display: none !important; }
+    #print-only { display: block !important; }
 
     .sheet {
       border: none;
@@ -310,9 +313,6 @@
       page-break-after: auto;
       break-after: auto;
     }
-
-    body.print-worksheets .sheet.answer-key { display: none !important; }
-    body.print-keys .sheet.worksheet { display: none !important; }
   }
 </style>
 </head>
@@ -396,6 +396,7 @@
 
 </div>
 
+<div id="print-only" aria-hidden="true"></div>
 <div id="sheet-area"></div>
 
 <script>
@@ -565,9 +566,12 @@
     $('btn-print-keys').style.display   = 'inline-block';
   }
 
-  function printOnly(cls) {
-    document.body.classList.add(cls);
-    window.addEventListener('afterprint', () => document.body.classList.remove(cls), { once: true });
+  function printOnly(sheetClass) {
+    const container = $('print-only');
+    container.innerHTML = '';
+    document.querySelectorAll(`.sheet.${sheetClass}`).forEach(s =>
+      container.appendChild(s.cloneNode(true)));
+    window.addEventListener('afterprint', () => { container.innerHTML = ''; }, { once: true });
     window.print();
   }
 
@@ -624,8 +628,8 @@
   loadSettings();
 
   $('btn-generate').addEventListener('click', generate);
-  $('btn-print-sheets').addEventListener('click', () => printOnly('print-worksheets'));
-  $('btn-print-keys').addEventListener('click',   () => printOnly('print-keys'));
+  $('btn-print-sheets').addEventListener('click', () => printOnly('worksheet'));
+  $('btn-print-keys').addEventListener('click',   () => printOnly('answer-key'));
 </script>
 </body>
 </html>
