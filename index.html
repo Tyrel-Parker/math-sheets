@@ -30,7 +30,7 @@
     gap: 6px;
   }
 
-  .ctrl-group label {
+  .ctrl-group > label {
     font-size: 11px;
     font-weight: 700;
     text-transform: uppercase;
@@ -48,7 +48,7 @@
   .operator-row:last-child { border-bottom: none; }
 
   .operator-row input[type=checkbox] {
-    width: 16px; height: 16px; cursor: pointer;
+    width: 16px; height: 16px; cursor: pointer; flex-shrink: 0;
   }
 
   .op-label {
@@ -56,6 +56,7 @@
     font-weight: bold;
     width: 24px;
     text-align: center;
+    flex-shrink: 0;
   }
 
   .range-inputs {
@@ -67,12 +68,34 @@
   }
 
   .range-inputs input[type=number] {
-    width: 56px;
+    width: 52px;
     padding: 4px 6px;
     border: 1px solid #ccc;
     border-radius: 4px;
     font-size: 13px;
     text-align: center;
+  }
+
+  .op-pages {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  .op-page-num {
+    width: 40px;
+    padding: 4px 4px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 13px;
+    text-align: center;
+  }
+
+  .pg-label {
+    font-size: 12px;
+    color: #888;
   }
 
   .seg-control {
@@ -93,10 +116,6 @@
   }
   .seg-control label:last-child { border-right: none; }
   .seg-control input { display: none; }
-  .seg-control input:checked + span {
-    background: #4a7fcb;
-    color: #fff;
-  }
   .seg-control label:has(input:checked) {
     background: #4a7fcb;
     color: #fff;
@@ -322,7 +341,7 @@
 
   <!-- Operators -->
   <div class="ctrl-group">
-    <label>Operators &amp; Number Ranges</label>
+    <label>Operators, Ranges &amp; Pages</label>
     <div class="operator-row">
       <input type="checkbox" id="op-add" checked>
       <span class="op-label">+</span>
@@ -330,6 +349,10 @@
         <input type="number" id="add-min" value="1" min="0" max="999">
         <span>to</span>
         <input type="number" id="add-max" value="12" min="0" max="999">
+      </div>
+      <div class="op-pages">
+        <input type="number" id="add-pages" class="op-page-num" value="1" min="0" max="20">
+        <span class="pg-label">pg</span>
       </div>
     </div>
     <div class="operator-row">
@@ -340,6 +363,10 @@
         <span>to</span>
         <input type="number" id="sub-max" value="12" min="0" max="999">
       </div>
+      <div class="op-pages">
+        <input type="number" id="sub-pages" class="op-page-num" value="1" min="0" max="20">
+        <span class="pg-label">pg</span>
+      </div>
     </div>
     <div class="operator-row">
       <input type="checkbox" id="op-mul">
@@ -349,6 +376,10 @@
         <span>to</span>
         <input type="number" id="mul-max" value="12" min="0" max="99">
       </div>
+      <div class="op-pages">
+        <input type="number" id="mul-pages" class="op-page-num" value="0" min="0" max="20">
+        <span class="pg-label">pg</span>
+      </div>
     </div>
     <div class="operator-row">
       <input type="checkbox" id="op-div">
@@ -357,6 +388,17 @@
         <input type="number" id="div-min" value="1" min="1" max="99">
         <span>to</span>
         <input type="number" id="div-max" value="12" min="1" max="99">
+      </div>
+      <div class="op-pages">
+        <input type="number" id="div-pages" class="op-page-num" value="0" min="0" max="20">
+        <span class="pg-label">pg</span>
+      </div>
+    </div>
+    <div class="operator-row" style="border-bottom:none;padding-top:10px;gap:8px;">
+      <span style="font-size:13px;color:#555;flex:1;">Mixed pages (checked operators shuffled)</span>
+      <div class="op-pages">
+        <input type="number" id="mixed-pages" class="op-page-num" value="0" min="0" max="20">
+        <span class="pg-label">pg</span>
       </div>
     </div>
   </div>
@@ -370,15 +412,10 @@
     </div>
   </div>
 
-  <!-- Problem count + pages -->
+  <!-- Problem count -->
   <div class="ctrl-group">
     <label>Problems per page</label>
     <input type="number" id="prob-count" class="num-input" value="20" min="4" max="60">
-  </div>
-
-  <div class="ctrl-group">
-    <label>Pages to generate</label>
-    <input type="number" id="page-count" class="num-input" value="1" min="1" max="20">
   </div>
 
   <!-- Name -->
@@ -402,6 +439,13 @@
 <script>
   const $ = id => document.getElementById(id);
 
+  const OP_DEFS = [
+    { key: 'add', title: 'Addition Practice',       checkId: 'op-add', pagesId: 'add-pages', minId: 'add-min', maxId: 'add-max' },
+    { key: 'sub', title: 'Subtraction Practice',    checkId: 'op-sub', pagesId: 'sub-pages', minId: 'sub-min', maxId: 'sub-max' },
+    { key: 'mul', title: 'Multiplication Practice', checkId: 'op-mul', pagesId: 'mul-pages', minId: 'mul-min', maxId: 'mul-max' },
+    { key: 'div', title: 'Division Practice',       checkId: 'op-div', pagesId: 'div-pages', minId: 'div-min', maxId: 'div-max' },
+  ];
+
   function randInt(lo, hi) {
     return Math.floor(Math.random() * (hi - lo + 1)) + lo;
   }
@@ -413,14 +457,12 @@
       answer = a + b; sym = '+';
     } else if (op === 'sub') {
       a = randInt(min, max); b = randInt(min, max);
-      // ensure non-negative result
       if (b > a) [a, b] = [b, a];
       answer = a - b; sym = '−';
     } else if (op === 'mul') {
       a = randInt(min, max); b = randInt(min, max);
       answer = a * b; sym = '×';
     } else {
-      // division: pick divisor and quotient, derive dividend
       const divisor = randInt(min, max);
       const quotient = randInt(min, max);
       a = divisor * quotient;
@@ -433,10 +475,9 @@
   function buildProblems(count, ops) {
     const problems = [];
     for (let i = 0; i < count; i++) {
-      const op = ops[i % ops.length]; // round-robin between chosen ops
+      const op = ops[i % ops.length];
       problems.push(generateProblem(op.key, op.min, op.max));
     }
-    // shuffle
     for (let i = problems.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [problems[i], problems[j]] = [problems[j], problems[i]];
@@ -457,9 +498,7 @@
   function renderVertical(problem, isKey) {
     const div = document.createElement('div');
     div.className = 'problem-v';
-    const ansHtml = isKey
-      ? `<div class="answer-val">${problem.answer}</div>`
-      : '';
+    const ansHtml = isKey ? `<div class="answer-val">${problem.answer}</div>` : '';
     div.innerHTML = `
       <div class="top-num">${problem.a}</div>
       <div class="bottom-row"><span class="op-sym">${problem.sym}</span>${problem.b}</div>
@@ -469,18 +508,17 @@
     return div;
   }
 
-  function buildSheet(problems, fmt, name, isKey, pageNum, totalPages) {
+  function buildSheet(problems, fmt, name, isKey, title, sectionPage, sectionTotal) {
     const sheet = document.createElement('div');
     sheet.className = `sheet ${isKey ? 'answer-key' : 'worksheet'}`;
 
-    // Header
     const header = document.createElement('div');
     header.className = 'sheet-header';
 
     const titleEl = document.createElement('div');
     titleEl.className = 'sheet-title';
-    const pageLabel = totalPages > 1 ? ` — Page ${pageNum}` : '';
-    titleEl.textContent = (isKey ? 'Answer Key' : 'Math Practice') + pageLabel;
+    const pageLabel = sectionTotal > 1 ? ` — Page ${sectionPage} of ${sectionTotal}` : '';
+    titleEl.textContent = title + pageLabel;
 
     const metaEl = document.createElement('div');
     metaEl.className = 'sheet-meta';
@@ -495,11 +533,9 @@
       const nameEl = document.createElement('div');
       nameEl.className = 'name-line';
       nameEl.innerHTML = `Name: <span class="name-val">${nameVal}</span>`;
-
       const dateEl = document.createElement('div');
       dateEl.className = 'name-line';
       dateEl.innerHTML = `Date: <span class="name-val"></span>`;
-
       metaEl.appendChild(nameEl);
       metaEl.appendChild(dateEl);
     }
@@ -508,10 +544,8 @@
     header.appendChild(metaEl);
     sheet.appendChild(header);
 
-    // Problems grid
     const grid = document.createElement('div');
     grid.className = `problems-grid ${fmt}`;
-
     problems.forEach(p => {
       grid.appendChild(fmt === 'horizontal'
         ? renderHorizontal(p, isKey)
@@ -523,45 +557,57 @@
   }
 
   function generate() {
-    const ops = [];
-    const opDefs = [
-      { key: 'add', minId: 'add-min', maxId: 'add-max', checkId: 'op-add' },
-      { key: 'sub', minId: 'sub-min', maxId: 'sub-max', checkId: 'op-sub' },
-      { key: 'mul', minId: 'mul-min', maxId: 'mul-max', checkId: 'op-mul' },
-      { key: 'div', minId: 'div-min', maxId: 'div-max', checkId: 'op-div' },
-    ];
-    for (const def of opDefs) {
-      if ($(def.checkId).checked) {
-        ops.push({
-          key: def.key,
-          min: parseInt($(def.minId).value) || 1,
-          max: parseInt($(def.maxId).value) || 12,
-        });
-      }
+    const fmt = document.querySelector('input[name="fmt"]:checked').value;
+    const maxPerPage = fmt === 'vertical' ? 28 : 60;
+    const perPage = Math.max(4, Math.min(maxPerPage, parseInt($('prob-count').value) || 20));
+    const name = $('student-name').value.trim();
+
+    const checkedOps = [];
+    const pageSpecs  = [];
+
+    for (const def of OP_DEFS) {
+      if (!$(def.checkId).checked) continue;
+      const op = {
+        key: def.key,
+        min: parseInt($(def.minId).value) || 1,
+        max: parseInt($(def.maxId).value) || 12,
+      };
+      checkedOps.push(op);
+      const pages = Math.max(0, Math.min(20, parseInt($(def.pagesId).value) || 0));
+      if (pages > 0) pageSpecs.push({ ops: [op], title: def.title, count: pages });
     }
 
-    if (ops.length === 0) {
-      alert('Please select at least one operator.');
+    const mixedPages = Math.max(0, Math.min(20, parseInt($('mixed-pages').value) || 0));
+    if (mixedPages > 0 && checkedOps.length > 0) {
+      pageSpecs.push({ ops: checkedOps, title: 'Math Practice', count: mixedPages });
+    }
+
+    if (pageSpecs.length === 0) {
+      alert('Check at least one operator and set its pages above 0 (or set Mixed pages above 0).');
       return;
     }
 
-    const maxPerPage = fmt === 'vertical' ? 28 : 60;
-    const perPage = Math.max(4, Math.min(maxPerPage, parseInt($('prob-count').value) || 20));
-    const pages   = Math.max(1, Math.min(20, parseInt($('page-count').value) || 1));
-    const fmt  = document.querySelector('input[name="fmt"]:checked').value;
-    const name = $('student-name').value.trim();
-
-    // Generate independent problem sets per page
-    const pageSets = Array.from({ length: pages }, () => buildProblems(perPage, ops));
+    // Expand specs into individual sheet descriptors
+    const allSheets = [];
+    for (const spec of pageSpecs) {
+      for (let i = 0; i < spec.count; i++) {
+        allSheets.push({
+          problems: buildProblems(perPage, spec.ops),
+          title: spec.title,
+          sectionPage: i + 1,
+          sectionTotal: spec.count,
+        });
+      }
+    }
 
     const area = $('sheet-area');
     area.innerHTML = '';
 
     // All worksheets first, then all answer keys
-    pageSets.forEach((problems, i) =>
-      area.appendChild(buildSheet(problems, fmt, name, false, i + 1, pages)));
-    pageSets.forEach((problems, i) =>
-      area.appendChild(buildSheet(problems, fmt, name, true,  i + 1, pages)));
+    allSheets.forEach(s =>
+      area.appendChild(buildSheet(s.problems, fmt, name, false, s.title, s.sectionPage, s.sectionTotal)));
+    allSheets.forEach(s =>
+      area.appendChild(buildSheet(s.problems, fmt, name, true,  s.title, s.sectionPage, s.sectionTotal)));
 
     $('btn-print-sheets').style.display = 'inline-block';
     $('btn-print-keys').style.display   = 'inline-block';
@@ -579,21 +625,25 @@
   const SETTINGS_KEY = 'math-sheets-settings';
 
   const FIELDS = [
-    { id: 'op-add',     type: 'checkbox' },
-    { id: 'add-min',    type: 'number'   },
-    { id: 'add-max',    type: 'number'   },
-    { id: 'op-sub',     type: 'checkbox' },
-    { id: 'sub-min',    type: 'number'   },
-    { id: 'sub-max',    type: 'number'   },
-    { id: 'op-mul',     type: 'checkbox' },
-    { id: 'mul-min',    type: 'number'   },
-    { id: 'mul-max',    type: 'number'   },
-    { id: 'op-div',     type: 'checkbox' },
-    { id: 'div-min',    type: 'number'   },
-    { id: 'div-max',    type: 'number'   },
-    { id: 'prob-count', type: 'number'   },
-    { id: 'page-count', type: 'number'   },
-    { id: 'student-name', type: 'text'   },
+    { id: 'op-add',       type: 'checkbox' },
+    { id: 'add-min',      type: 'number'   },
+    { id: 'add-max',      type: 'number'   },
+    { id: 'add-pages',    type: 'number'   },
+    { id: 'op-sub',       type: 'checkbox' },
+    { id: 'sub-min',      type: 'number'   },
+    { id: 'sub-max',      type: 'number'   },
+    { id: 'sub-pages',    type: 'number'   },
+    { id: 'op-mul',       type: 'checkbox' },
+    { id: 'mul-min',      type: 'number'   },
+    { id: 'mul-max',      type: 'number'   },
+    { id: 'mul-pages',    type: 'number'   },
+    { id: 'op-div',       type: 'checkbox' },
+    { id: 'div-min',      type: 'number'   },
+    { id: 'div-max',      type: 'number'   },
+    { id: 'div-pages',    type: 'number'   },
+    { id: 'prob-count',   type: 'number'   },
+    { id: 'mixed-pages',  type: 'number'   },
+    { id: 'student-name', type: 'text'     },
   ];
 
   function saveSettings() {
@@ -630,7 +680,6 @@
     if (parseInt(input.value) > max) input.value = max;
   }
 
-  // Save on any control change
   $('controls').addEventListener('change', e => { if (e.target.name === 'fmt') updateProbMax(); saveSettings(); });
   $('controls').addEventListener('input',  saveSettings);
 
