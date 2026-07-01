@@ -415,7 +415,7 @@
   <!-- Problem count -->
   <div class="ctrl-group">
     <label>Problems per page</label>
-    <input type="number" id="prob-count" class="num-input" value="20" min="4" max="60">
+    <input type="number" id="prob-count" class="num-input" value="20" min="4" max="54">
   </div>
 
   <!-- Name -->
@@ -558,7 +558,7 @@
 
   function generate() {
     const fmt = document.querySelector('input[name="fmt"]:checked').value;
-    const maxPerPage = fmt === 'vertical' ? 28 : 60;
+    const maxPerPage = fmt === 'vertical' ? 28 : 54;
     const perPage = Math.max(4, Math.min(maxPerPage, parseInt($('prob-count').value) || 20));
     const name = $('student-name').value.trim();
 
