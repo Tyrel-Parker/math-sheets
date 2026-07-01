@@ -545,7 +545,8 @@
       return;
     }
 
-    const perPage = Math.max(4, Math.min(60, parseInt($('prob-count').value) || 20));
+    const maxPerPage = fmt === 'vertical' ? 28 : 60;
+    const perPage = Math.max(4, Math.min(maxPerPage, parseInt($('prob-count').value) || 20));
     const pages   = Math.max(1, Math.min(20, parseInt($('page-count').value) || 1));
     const fmt  = document.querySelector('input[name="fmt"]:checked').value;
     const name = $('student-name').value.trim();
@@ -621,11 +622,20 @@
     }
   }
 
+  function updateProbMax() {
+    const isVertical = document.querySelector('input[name="fmt"]:checked').value === 'vertical';
+    const input = $('prob-count');
+    const max = isVertical ? 28 : 60;
+    input.max = max;
+    if (parseInt(input.value) > max) input.value = max;
+  }
+
   // Save on any control change
-  $('controls').addEventListener('change', saveSettings);
+  $('controls').addEventListener('change', e => { if (e.target.name === 'fmt') updateProbMax(); saveSettings(); });
   $('controls').addEventListener('input',  saveSettings);
 
   loadSettings();
+  updateProbMax();
 
   $('btn-generate').addEventListener('click', generate);
   $('btn-print-sheets').addEventListener('click', () => printOnly('worksheet'));
